@@ -50,6 +50,7 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
           <option value="income">Income</option>
           <option value="expense">Expense</option>
         </select>
+        {/* e.target.value is a plain string. "as Category" is safe here because the options come from categories. */}
         <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
           {categories.map(cat => (
             <option key={cat} value={cat}>{cat}</option>
