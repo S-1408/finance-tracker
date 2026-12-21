@@ -41,9 +41,9 @@ npm run test:run         # Vitest
 - Run `npm test` after writing tests
 
 ## Accessibility (WCAG 2.2 AA)
-- user real HTML elements:button,label,table
+- use real HTML elements:button,label,table
 - every input and select has a label
-- Everything works with a keyborad, with visible focus
+- Everything works with a keyboard, with visible focus
 - Dont use colour alone to show meaning
 
 
