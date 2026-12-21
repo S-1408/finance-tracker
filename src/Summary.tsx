@@ -23,15 +23,15 @@ function Summary({ transactions }: SummaryProps) {
   return (
     <div className="summary">
       <div className="summary-card">
-        <h3>Income</h3>
+        <h2>Income</h2>
         <p className="income-amount">{currency.format(totalIncome)}</p>
       </div>
       <div className="summary-card">
-        <h3>Expenses</h3>
+        <h2>Expenses</h2>
         <p className="expense-amount">{currency.format(totalExpenses)}</p>
       </div>
       <div className="summary-card">
-        <h3>Balance</h3>
+        <h2>Balance</h2>
         <p className="balance-amount">{currency.format(balance)}</p>
       </div>
     </div>

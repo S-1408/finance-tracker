@@ -34,7 +34,8 @@ function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogProps) {
     >
       <p id="confirm-message">{message}</p>
       <div className="confirm-actions">
-        <button type="button" onClick={onCancel}>Cancel</button>
+        {/* close() returns focus to the button that opened the dialog, then handleClose calls onCancel. */}
+        <button type="button" onClick={() => dialogRef.current?.close()}>Cancel</button>
         <button type="button" className="confirm-delete" onClick={onConfirm}>Delete</button>
       </div>
     </dialog>
