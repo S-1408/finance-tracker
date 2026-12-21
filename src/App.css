@@ -70,29 +70,39 @@ form {
 form input,
 form select {
   padding: 8px;
-  border: 1px solid #ccc;
+  border: 1px solid #767676;
   font-size: 14px;
 }
 
-form input[type="text"] {
+.form-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.form-field-wide {
   flex: 2;
 }
 
-form input[type="number"] {
-  flex: 1;
-}
-
-form select {
-  flex: 1;
-}
-
 form button {
+  align-self: flex-end;
   padding: 8px 20px;
   background: #333;
   color: #fff;
   border: none;
   cursor: pointer;
   font-size: 14px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .transactions {

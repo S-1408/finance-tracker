@@ -11,19 +11,22 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
   const [amount, setAmount] = useState("");
   const [type, setType] = useState<TransactionType>("expense");
   const [category, setCategory] = useState<Category>("food");
+  const [lastAdded, setLastAdded] = useState<Transaction | null>(null);
 
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!description || !amount) return;
 
-    onAdd({
+    const transaction: Transaction = {
       id: Date.now(),
       description,
       amount: Number(amount),
       type,
       category,
       date: new Date().toISOString().split('T')[0],
-    });
+    };
+    onAdd(transaction);
+    setLastAdded(transaction);
     setDescription("");
     setAmount("");
     setType("expense");
@@ -34,30 +37,49 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
     <div className="add-transaction">
       <h2>Add Transaction</h2>
       <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          placeholder="Description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-        <input
-          type="number"
-          placeholder="Amount"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-        <select value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
-          <option value="income">Income</option>
-          <option value="expense">Expense</option>
-        </select>
-        {/* e.target.value is a plain string. "as Category" is safe here because the options come from categories. */}
-        <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-          {categories.map(cat => (
-            <option key={cat} value={cat}>{cat}</option>
-          ))}
-        </select>
+        <label className="form-field form-field-wide">
+          Description
+          <input
+            type="text"
+            placeholder="Description"
+            required
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          Amount
+          <input
+            type="number"
+            step="0.01"
+            placeholder="Amount"
+            required
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </label>
+        <label className="form-field">
+          Type
+          <select value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </label>
+        <label className="form-field">
+          Category
+          {/* e.target.value is a plain string. "as Category" is safe here because the options come from categories. */}
+          <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+            {categories.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
+        </label>
         <button type="submit">Add</button>
       </form>
+      {/* The key makes a new element each time, so adding the same description twice is announced twice. */}
+      <p role="status" className="visually-hidden">
+        {lastAdded && <span key={lastAdded.id}>{lastAdded.description} added</span>}
+      </p>
     </div>
   );
 }
