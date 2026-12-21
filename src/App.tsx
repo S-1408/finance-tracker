@@ -3,9 +3,10 @@ import Summary from './Summary'
 import TransactionForm from './TransactionForm'
 import TransactionList from './TransactionList'
 import './App.css'
+import type { Transaction } from './types/transaction'
 
 function App() {
-  const [transactions, setTransactions] = useState([
+  const [transactions, setTransactions] = useState<Transaction[]>([
     { id: 1, description: "Salary", amount: 5000, type: "income", category: "salary", date: "2025-01-01" },
     { id: 2, description: "Rent", amount: 1200, type: "expense", category: "housing", date: "2025-01-02" },
     { id: 3, description: "Groceries", amount: 150, type: "expense", category: "food", date: "2025-01-03" },
@@ -16,11 +17,11 @@ function App() {
     { id: 8, description: "Netflix", amount: 15, type: "expense", category: "entertainment", date: "2025-01-10" },
   ]);
 
-  const handleAdd = (transaction) => {
+  const handleAdd = (transaction: Transaction) => {
     setTransactions([...transactions, transaction]);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = (id: number) => {
     setTransactions(transactions.filter(t => t.id !== id));
   };
 
