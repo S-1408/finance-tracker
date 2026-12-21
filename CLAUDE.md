@@ -40,6 +40,13 @@ npm run test:run         # Vitest
 - Put shared types in `src/types`.
 - Run `npm test` after writing tests
 
+## Accessibility (WCAG 2.2 AA)
+- user real HTML elements:button,label,table
+- every input and select has a label
+- Everything works with a keyborad, with visible focus
+- Dont use colour alone to show meaning
+
+
 ## Architecture
 
 React 19 + Vite. No router, state library or backend.
