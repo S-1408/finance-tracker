@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import ConfirmDialog from './ConfirmDialog'
 import { categories } from './categories'
 
-function TransactionList({ transactions }) {
+function TransactionList({ transactions, onDelete }) {
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [filterType, setFilterType] = useState("all");
   const [filterCategory, setFilterCategory] = useState("all");
 
@@ -37,6 +39,7 @@ function TransactionList({ transactions }) {
             <th>Description</th>
             <th>Category</th>
             <th>Amount</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -48,10 +51,31 @@ function TransactionList({ transactions }) {
               <td className={t.type === "income" ? "income-amount" : "expense-amount"}>
                 {t.type === "income" ? "+" : "-"}${t.amount}
               </td>
+              <td>
+                <button
+                  type="button"
+                  className="delete-btn"
+                  aria-label={`Delete ${t.description}`}
+                  onClick={() => setPendingDelete(t)}
+                >
+                  Delete
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          message={`Delete "${pendingDelete.description}" ($${pendingDelete.amount})?`}
+          onConfirm={() => {
+            onDelete(pendingDelete.id);
+            setPendingDelete(null);
+          }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 }

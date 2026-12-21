@@ -27,7 +27,7 @@ React 19 + Vite, plain JavaScript (JSX, no TypeScript), with no router, state li
 
 - `Summary` receives `transactions` and shows the income, expense, and balance totals.
 - `TransactionForm` owns the form field state, builds the new transaction, and hands it to `App` through `onAdd`.
-- `TransactionList` receives `transactions`, owns the two filters, and renders the table.
+- `TransactionList` receives `transactions`, owns the two filters, and renders the table. Its Delete buttons open `ConfirmDialog` (a native `<dialog>`), and confirming calls `onDelete` with the transaction's id so `App` removes it.
 
 Things to know:
 

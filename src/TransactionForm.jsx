@@ -22,7 +22,7 @@ function TransactionForm({ onAdd }) {
     setDescription("");
     setAmount("");
     setType("expense");
-    setCategory("food");
+  setCategory("food");
   };
 
   return (
