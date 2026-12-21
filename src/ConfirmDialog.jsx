@@ -9,14 +9,21 @@ function ConfirmDialog({ message, onConfirm, onCancel }) {
     return () => dialog.close();
   }, []);
 
-  // onCancel (Esc) rather than onClose: StrictMode's remount calls close(),
-  // which would make onClose dismiss the dialog as soon as it opens.
+  // The close event fires however the dialog was closed (Esc included, even
+  // when the browser skips the cancel event), so treat it as Cancel.
+  // It is dispatched asynchronously: by the time the one queued by the
+  // StrictMode remount's close() arrives, showModal() has reopened the
+  // dialog, so a close event that finds it still open is ignored.
+  const handleClose = () => {
+    if (!dialogRef.current?.open) onCancel();
+  };
+
   return (
     <dialog
       ref={dialogRef}
       className="confirm-dialog"
       aria-labelledby="confirm-message"
-      onCancel={onCancel}
+      onClose={handleClose}
     >
       <p id="confirm-message">{message}</p>
       <div className="confirm-actions">
