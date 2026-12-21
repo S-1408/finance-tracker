@@ -1,11 +1,17 @@
 import { useState } from 'react'
 import ConfirmDialog from './ConfirmDialog'
-import { categories } from './categories'
+import { categories, type Category } from './categories'
+import type { Transaction, TransactionType } from './types/transaction'
 
-function TransactionList({ transactions, onDelete }) {
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [filterType, setFilterType] = useState("all");
-  const [filterCategory, setFilterCategory] = useState("all");
+type TransactionListProps = {
+  transactions: Transaction[];
+  onDelete: (id: number) => void;
+};
+
+function TransactionList({ transactions, onDelete }: TransactionListProps) {
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
+  const [filterType, setFilterType] = useState<TransactionType | "all">("all");
+  const [filterCategory, setFilterCategory] = useState<Category | "all">("all");
 
   let filteredTransactions = transactions;
   if (filterType !== "all") {
@@ -19,12 +25,12 @@ function TransactionList({ transactions, onDelete }) {
     <div className="transactions">
       <h2>Transactions</h2>
       <div className="filters">
-        <select value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+        <select value={filterType} onChange={(e) => setFilterType(e.target.value as TransactionType | "all")}>
           <option value="all">All Types</option>
           <option value="income">Income</option>
           <option value="expense">Expense</option>
         </select>
-        <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)}>
+        <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value as Category | "all")}>
           <option value="all">All Categories</option>
           {categories.map(cat => (
             <option key={cat} value={cat}>{cat}</option>
