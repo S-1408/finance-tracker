@@ -15,6 +15,7 @@ h1 {
 
 .summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 24px;
 }
@@ -26,9 +27,9 @@ h1 {
   background: #fff;
 }
 
-.summary-card h3 {
+.summary-card h2 {
   font-size: 13px;
-  color: #888;
+  color: #666;
   margin-bottom: 4px;
 }
 
