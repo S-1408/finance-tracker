@@ -1,9 +1,15 @@
+import type { Transaction } from "./types/transaction";
+
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
 
-function Summary({ transactions }) {
+type SummaryProps = {
+  transactions: Transaction[];
+};
+
+function Summary({ transactions }: SummaryProps) {
   const totalIncome = transactions
     .filter(t => t.type === "income")
     .reduce((sum, t) => sum + t.amount, 0);

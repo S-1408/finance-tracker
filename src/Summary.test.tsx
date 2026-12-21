@@ -1,15 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Summary from "./Summary";
-
-type Transaction = {
-  id: number;
-  description: string;
-  amount: number;
-  type: "income" | "expense";
-  category: string;
-  date: string;
-};
+import type { Transaction } from "./types/transaction";
 
 const transactions: Transaction[] = [
   { id: 1, description: "Salary", amount: 5000, type: "income", category: "salary", date: "2026-12-01" },
