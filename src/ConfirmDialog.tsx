@@ -1,12 +1,19 @@
 import { useEffect, useRef } from 'react'
 
-function ConfirmDialog({ message, onConfirm, onCancel }) {
-  const dialogRef = useRef(null);
+type ConfirmDialogProps = {
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
+    if (!dialog) return;
     dialog.showModal();
-    return () => dialog.close();
+      
   }, []);
 
   // The close event fires however the dialog was closed (Esc included, even
