@@ -1,3 +1,5 @@
+import type { Category } from "../categories";
+
 export type TransactionType = "income" | "expense";
 
 export type Transaction = {
@@ -5,6 +7,6 @@ export type Transaction = {
   description: string;
   amount: number;
   type: TransactionType;
-  category: string;
+  category: Category;
   date: string;
 };
