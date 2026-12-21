@@ -1,13 +1,18 @@
-import { useState } from 'react'
-import { categories } from './categories'
+import { useState, type SubmitEvent } from 'react'
+import { categories, type Category } from './categories'
+import type { Transaction, TransactionType } from './types/transaction'
 
-function TransactionForm({ onAdd }) {
+type TransactionFormProps = {
+  onAdd: (transaction: Transaction) => void;
+};
+
+function TransactionForm({ onAdd }: TransactionFormProps) {
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [type, setType] = useState("expense");
-  const [category, setCategory] = useState("food");
+  const [type, setType] = useState<TransactionType>("expense");
+  const [category, setCategory] = useState<Category>("food");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!description || !amount) return;
 
@@ -41,11 +46,11 @@ function TransactionForm({ onAdd }) {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
         />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
+        <select value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
           <option value="income">Income</option>
           <option value="expense">Expense</option>
         </select>
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
           {categories.map(cat => (
             <option key={cat} value={cat}>{cat}</option>
           ))}
