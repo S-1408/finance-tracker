@@ -121,10 +121,22 @@ form button {
   margin-bottom: 12px;
 }
 
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
 .filters select {
   padding: 6px;
-  border: 1px solid #ccc;
+  border: 1px solid #767676;
   font-size: 13px;
+}
+
+.table-scroll {
+  position: relative;
+  overflow-x: auto;
 }
 
 table {
@@ -145,7 +157,7 @@ th, td {
 
 th {
   font-size: 12px;
-  color: #888;
+  color: #666;
   text-transform: uppercase;
 }
 
