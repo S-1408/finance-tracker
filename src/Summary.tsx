@@ -1,9 +1,5 @@
+import { currency } from "./currency";
 import type { Transaction } from "./types/transaction";
-
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
 
 type SummaryProps = {
   transactions: Transaction[];

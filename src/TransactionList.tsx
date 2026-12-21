@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ConfirmDialog from './ConfirmDialog'
 import { categories, type Category } from './categories'
+import { currency } from './currency'
 import type { Transaction, TransactionType } from './types/transaction'
 
 type TransactionListProps = {
@@ -78,7 +79,7 @@ function TransactionList({ transactions, onDelete }: TransactionListProps) {
                 <td>{t.category}</td>
                 <td className={t.type === "income" ? "income-amount" : "expense-amount"}>
                   <span className="visually-hidden">{t.type === "income" ? "Income" : "Expense"} </span>
-                  {t.type === "income" ? "+" : "-"}${t.amount}
+                  {t.type === "income" ? "+" : "-"}{currency.format(t.amount)}
                 </td>
                 <td>
                   <button
@@ -102,7 +103,7 @@ function TransactionList({ transactions, onDelete }: TransactionListProps) {
 
       {pendingDelete && (
         <ConfirmDialog
-          message={`Delete "${pendingDelete.description}" ($${pendingDelete.amount})?`}
+          message={`Delete "${pendingDelete.description}" (${currency.format(pendingDelete.amount)})?`}
           onConfirm={() => {
             onDelete(pendingDelete.id);
             setLastDeleted(pendingDelete);

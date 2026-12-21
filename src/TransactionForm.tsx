@@ -6,6 +6,14 @@ type TransactionFormProps = {
   onAdd: (transaction: Transaction) => void;
 };
 
+// toISOString() would give the UTC date, which can be the day before or after.
+function getLocalDate() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 function TransactionForm({ onAdd }: TransactionFormProps) {
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -15,7 +23,7 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
 
   const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!description || !amount) return;
+    if (!description.trim() || !(Number(amount) > 0)) return;
 
     const transaction: Transaction = {
       id: Date.now(),
@@ -23,7 +31,7 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
       amount: Number(amount),
       type,
       category,
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDate(),
     };
     onAdd(transaction);
     setLastAdded(transaction);
@@ -43,6 +51,8 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
             type="text"
             placeholder="Description"
             required
+            pattern=".*\S.*"
+            title="Enter at least one character that is not a space"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -51,6 +61,7 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
           Amount
           <input
             type="number"
+            min="0.01"
             step="0.01"
             placeholder="Amount"
             required
