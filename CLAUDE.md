@@ -4,40 +4,66 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project context
 
-Starter project for a Claude Code course (codewithmosh.com). Per the README, it intentionally contains a bug, poor UI, and messy code, which are fixed step by step during the course. When you notice one of these outside the scope of the current request, point it out rather than silently fixing it.
+Expense tracker, the starter project for a Claude Code course (codewithmosh.com). It intentionally contains a bug, poor UI and messy code, which are fixed step by step. If you notice a problem outside the current request, point it out. Don't silently fix it.
 
 ## Commands
 
 ```bash
 npm install
-npm run dev      # Vite dev server at http://localhost:5173
-npm run build    # production build to dist/
-npm run preview  # serve the production build
-npm run lint     # ESLint over the whole repo
-npx eslint src/App.jsx  # lint a single file
+npm run dev        # dev server at http://localhost:5173
+npm run build      # type check + production build
+npm run preview    # serve the production build
+npm run lint       # ESLint on the whole repo
+npm run typecheck  # TypeScript check
+npm run test:run         # Vitest
 ```
 
-No test framework is configured.
+## Working rules
+
+- Make small changes, only for what was asked.
+- Explain the plan before changing more than one file.
+- Use functional components and hooks.
+- Don't add libraries without asking.
+- Before saying "done", run `lint`, `typecheck`, `test` and `build`.
+
+## TypeScript
+
+- The project is moving from JavaScript to TypeScript.
+- New files must be `.ts` or `.tsx`.
+- Use Vitest and React testing Library
+- Put test files next to the component
+- test what the user sees, not internal state
+- Cover normal, empty and edge cases
+- Dont change the source code just to make test pass
+- if a test finds a bug, report it
+- No `any` and no `@ts-ignore`.
+- Put shared types in `src/types`.
+- Run `npm test` after writing tests
 
 ## Architecture
 
-React 19 + Vite, plain JavaScript (JSX, no TypeScript), with no router, state library, or backend.
+React 19 + Vite. No router, state library or backend.
 
-`App` (`src/App.jsx`) owns the `transactions` array and renders three children, all in `src/`:
+`App` owns the `transactions` array and renders:
 
-- `Summary` receives `transactions` and shows the income, expense, and balance totals.
-- `TransactionForm` owns the form field state, builds the new transaction, and hands it to `App` through `onAdd`.
-- `TransactionList` receives `transactions`, owns the two filters, and renders the table. Its Delete buttons open `ConfirmDialog` (a native `<dialog>`), and confirming calls `onDelete` with the transaction's id so `App` removes it.
+- `Summary`: income, expense and balance totals for all transactions.
+- `TransactionForm`: owns form state and sends new transactions through `onAdd`.
+- `TransactionList`: owns the two filters and the table. Delete opens `ConfirmDialog`, and confirming calls `onDelete(id)`.
 
-Things to know:
+## Data
 
-- All state is local `useState`. `transactions` is seeded with hardcoded sample data and nothing is persisted, so a page reload resets to the seed data.
-- Totals, balance, and the filtered list are derived during render, not stored in state. `Summary` receives all transactions, not the filtered list, so the filters affect only the table.
-- A transaction is `{ id, description, amount, type, category, date }`, where `type` is `"income"` or `"expense"`, `category` is one of `categories` in `src/categories.js` (shared by the form and the list filter), and `date` is a `YYYY-MM-DD` string.
-- `amount` is a **number** in `transactions`. The form input holds it as a string, so `TransactionForm` converts it before storing.
+- A transaction is `{ id, description, amount, type, category, date }`.
+- `type` is `"income"` or `"expense"`.
+- `category` comes from the `categories` list in `src/`.
+- `date` is a `YYYY-MM-DD` string.
+- `amount` must be a **number**. Convert the form's string value before storing.
+- State is local `useState`. Data resets to sample data on reload.
+- Calculate totals and filtered rows during render. Don't store them in state.
 
-Styling is plain CSS: `src/index.css` for global styles, `src/App.css` for the app. `App.css` also uses bare element selectors (`form`, `h1`), so its rules apply to any component added later.
+## Styling
+
+Plain CSS in `src/index.css` (global) and `src/App.css` (app). `App.css` styles bare elements (`form`, `h1`), so these rules affect new components too. Use class names for new styles.
 
 ## Lint
 
-`no-unused-vars` is an error but ignores variables whose names start with a capital letter or underscore.
+`no-unused-vars` is an error, except for names starting with a capital letter or underscore.
