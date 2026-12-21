@@ -13,7 +13,7 @@ function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogProps) {
     const dialog = dialogRef.current;
     if (!dialog) return;
     dialog.showModal();
-      
+    return () => dialog.close();
   }, []);
 
   // The close event fires however the dialog was closed (Esc included, even
