@@ -1,8 +1,20 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach, beforeAll } from 'vitest';
+import { resetData } from '@/mocks/data';
+import { server } from '@/mocks/server';
 
-afterEach(cleanup);
+// MSW answers API requests in tests too. A request with no handler fails the test.
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+
+afterEach(() => {
+  cleanup();
+  // Drop handlers a test added with server.use(), and restore the sample data.
+  server.resetHandlers();
+  resetData();
+});
+
+afterAll(() => server.close());
 
 // jsdom has no showModal() or close(). This stand-in only opens and closes the
 // dialog and, like a browser, fires the close event asynchronously. It does not

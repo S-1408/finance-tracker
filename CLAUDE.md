@@ -21,10 +21,12 @@ npm run test:run         # Vitest
 ## Working rules
 
 - Make small changes, only for what was asked.
-- Explain the plan before changing more than one file.
+- Plan first if more than 2 files change
 - Use functional components and hooks.
 - Don't add libraries without asking.
 - Before saying "done", run `lint`, `typecheck`, `test` and `build`.
+- Never touch .env files or the `legacy/` folder
+- Keep every file upto 100 lines
 
 ## TypeScript
 
@@ -37,14 +39,58 @@ npm run test:run         # Vitest
 - Dont change the source code just to make test pass
 - if a test finds a bug, report it
 - No `any` and no `@ts-ignore`.
-- Put shared types in `src/types`.
+- Put types used by one feature in that feature's `types/` folder. Put types shared by several features in `src/types`.
 - Run `npm test` after writing tests
 
 ## Architecture
 
-React 19 + Vite. No router, state library or backend.
+React 19 + Vite, with TanStack Query for server data and axios for HTTP. No router or global state library. MSW (`src/mocks`) fakes the API until the Node.js backend exists.
 
-`App` owns the `transactions` array and renders:
+### Feature-based structure (follow this for all new code)
+
+```
+src/
+  App.tsx                  app shell: layout and title only
+  main.tsx                 starts MSW in development, QueryClientProvider
+  components/              shared UI used by more than one feature
+    index.ts               exports every shared component
+    ConfirmDialog/
+      ConfirmDialog.tsx
+      ConfirmDialog.test.tsx
+  lib/                     shared setup: apiClient (axios), queryClient, currency
+  mocks/                   MSW handlers and in-memory data
+  test/                    shared test helpers
+  types/                   types shared by several features (create when needed)
+  features/
+    <feature>/
+      index.ts             public API: the only file imported from outside the feature
+      pages/               page components: call hooks, handle loading and errors
+      components/          presentational components, one folder each
+        index.ts           exports every component in this folder
+        <Component>/
+          <Component>.tsx
+          <Component>.test.tsx
+      hooks/               keys.ts (key factory), queries.ts (queryOptions + useQuery hooks), mutations.ts (useMutation hooks)
+      services/            API calls with apiClient; return data, no React
+      types/               types for this feature only (<feature>.types.ts)
+      constants/           fixed values for this feature only
+```
+
+Rules:
+
+- One folder per feature under `src/features`. Everything only that feature uses lives inside it.
+- Outside a feature, import only from its `index.ts`. Never import another feature's internal files.
+- Code needed by two or more features moves up to `src/components`, `src/lib` or `src/types`.
+- Each component gets its own folder, with its test next to it.
+- Each `components/` folder has one `index.ts` that exports all its components. Don't add an `index.ts` inside a component's folder. Import components from the `components` folder, for example `import { Summary } from '@/features/transaction/components'`.
+- Use the `@/` alias (`@/` is `src/`) for any import outside the current folder. Use `./` only within the same folder. Never use `../`. The alias is set in both `tsconfig.json` (`paths`) and `vite.config.js` (`resolve.alias`): keep them in sync.
+- Data flows one way: page -> hooks -> services -> `lib/apiClient`. Components never call axios or services directly.
+- Pages own server data (queries and mutations). Components receive data and callbacks as props.
+- Keep query keys in the feature's `hooks/` folder and reuse them for invalidation.
+
+### Transactions feature (`src/features/transaction`)
+
+`TransactionsPage` loads the transactions and handles loading, first-load errors, refresh errors and failed saves. It renders:
 
 - `Summary`: income, expense and balance totals for all transactions.
 - `TransactionForm`: owns form state and sends new transactions through `onAdd`.
@@ -54,10 +100,10 @@ React 19 + Vite. No router, state library or backend.
 
 - A transaction is `{ id, description, amount, type, category, date }`.
 - `type` is `"income"` or `"expense"`.
-- `category` comes from the `categories` list in `src/`.
+- `category` comes from the `categories` list in `src/features/transaction/constants/categories.ts`.
 - `date` is a `YYYY-MM-DD` string.
 - `amount` must be a **number**. Convert the form's string value before storing.
-- State is local `useState`. Data resets to sample data on reload.
+- Server data lives in the TanStack Query cache, never copied into `useState`. The server (MSW for now) creates the `id`. Data resets to sample data on reload, because MSW keeps it in memory.
 - Calculate totals and filtered rows during render. Don't store them in state.
 
 ## Styling

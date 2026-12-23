@@ -1,9 +1,10 @@
-import { useState, type SubmitEvent } from 'react'
-import { categories, type Category } from './categories'
-import type { Transaction, TransactionType } from './types/transaction'
+import { useRef, useState, type SubmitEvent } from 'react'
+import { categories, type Category } from '@/features/transaction/constants/categories'
+import type { NewTransaction, Transaction, TransactionType } from '@/features/transaction/types/transaction.types'
 
 type TransactionFormProps = {
-  onAdd: (transaction: Transaction) => void;
+  // Resolves with the saved transaction, or rejects if the server refuses it.
+  onAdd: (transaction: NewTransaction) => Promise<Transaction>;
 };
 
 // toISOString() would give the UTC date, which can be the day before or after.
@@ -20,25 +21,37 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
   const [type, setType] = useState<TransactionType>("expense");
   const [category, setCategory] = useState<Category>("food");
   const [lastAdded, setLastAdded] = useState<Transaction | null>(null);
+  // The ref stops a second click even before the next render. The state updates the screen.
+  const isSavingRef = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingRef.current) return;
     if (!description.trim() || !(Number(amount) > 0)) return;
 
-    const transaction: Transaction = {
-      id: Date.now(),
-      description,
-      amount: Number(amount),
-      type,
-      category,
-      date: getLocalDate(),
-    };
-    onAdd(transaction);
-    setLastAdded(transaction);
-    setDescription("");
-    setAmount("");
-    setType("expense");
-  setCategory("food");
+    isSavingRef.current = true;
+    setIsSaving(true);
+    try {
+      // The server creates the id.
+      const created = await onAdd({
+        description,
+        amount: Number(amount),
+        type,
+        category,
+        date: getLocalDate(),
+      });
+      setLastAdded(created);
+      setDescription("");
+      setAmount("");
+      setType("expense");
+      setCategory("food");
+    } catch {
+      // The page shows the error. Keep what the user typed so they can try again.
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -53,6 +66,7 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
             required
             pattern=".*\S.*"
             title="Enter at least one character that is not a space"
+            readOnly={isSaving}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -65,13 +79,14 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
             step="0.01"
             placeholder="Amount"
             required
+            readOnly={isSaving}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
         </label>
         <label className="form-field">
           Type
-          <select value={type} onChange={(e) => setType(e.target.value as TransactionType)}>
+          <select value={type} disabled={isSaving} onChange={(e) => setType(e.target.value as TransactionType)}>
             <option value="income">Income</option>
             <option value="expense">Expense</option>
           </select>
@@ -79,13 +94,17 @@ function TransactionForm({ onAdd }: TransactionFormProps) {
         <label className="form-field">
           Category
           {/* e.target.value is a plain string. "as Category" is safe here because the options come from categories. */}
-          <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+          <select value={category} disabled={isSaving} onChange={(e) => setCategory(e.target.value as Category)}>
             {categories.map(cat => (
               <option key={cat} value={cat}>{cat}</option>
             ))}
           </select>
         </label>
-        <button type="submit">Add</button>
+        {/* Fields are read-only while saving, because the form clears when the save succeeds.
+            aria-disabled, not disabled, so the button keeps keyboard focus. */}
+        <button type="submit" aria-disabled={isSaving || undefined}>
+          {isSaving ? "Adding…" : "Add"}
+        </button>
       </form>
       {/* The key makes a new element each time, so adding the same description twice is announced twice. */}
       <p role="status" className="visually-hidden">

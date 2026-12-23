@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TransactionList from "./TransactionList";
-import type { Transaction } from "./types/transaction";
+import type { Transaction } from '@/features/transaction/types/transaction.types';
 
+//  Component tests: normal use, empty data, invalid input, edge values (zero, negative, decimal, large), keyboard and mouse actions, screen-reader announcements and focus.
 const transactions: Transaction[] = [
   { id: 1, description: "Salary", amount: 5000, type: "income", category: "salary", date: "2026-12-01" },
   { id: 2, description: "Rent", amount: 1200, type: "expense", category: "housing", date: "2026-12-02" },
@@ -11,8 +12,10 @@ const transactions: Transaction[] = [
   { id: 4, description: "Cashback", amount: 20, type: "income", category: "food", date: "2026-12-04" },
 ];
 
-function setup(items = transactions) {
-  const onDelete = vi.fn();
+type OnDelete = (id: number) => Promise<void>;
+
+function setup(items = transactions, onDeleteImplementation: OnDelete = async () => {}) {
+  const onDelete = vi.fn(onDeleteImplementation);
   render(<TransactionList transactions={items} onDelete={onDelete} />);
   return { onDelete, user: userEvent.setup() };
 }
@@ -111,7 +114,53 @@ describe("TransactionList", () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(onDelete).toHaveBeenCalledWith(2);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByText("Rent deleted")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Transactions" })).toHaveFocus();
+    expect(await screen.findByText("Rent deleted")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Transactions" })).toHaveFocus(),
+    );
+  });
+
+  it("stops a second delete of a row that is already being deleted", async () => {
+    // Never resolves, so the first delete is still running.
+    const { onDelete, user } = setup(transactions, () => new Promise<void>(() => {}));
+
+    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    const rentButton = screen.getByRole("button", { name: "Delete Rent" });
+    expect(rentButton).toHaveTextContent("Deleting…");
+    expect(rentButton).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(rentButton);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Delete Salary" })).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("lets the user try again after a delete fails", async () => {
+    const { onDelete, user } = setup(transactions, async () => {
+      throw new Error("Server down");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await expect(onDelete.mock.results[0].value).rejects.toThrow("Server down");
+
+    const rentButton = screen.getByRole("button", { name: "Delete Rent" });
+    await waitFor(() => expect(rentButton).not.toHaveAttribute("aria-disabled"));
+    expect(rentButton).toHaveTextContent("Delete");
+  });
+
+  it("does not announce a deletion that failed", async () => {
+    const { onDelete, user } = setup(transactions, async () => {
+      throw new Error("Server down");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await expect(onDelete.mock.results[0].value).rejects.toThrow("Server down");
+
+    expect(screen.queryByText("Rent deleted")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Transactions" })).not.toHaveFocus();
   });
 });

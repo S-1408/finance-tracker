@@ -1,5 +1,5 @@
-import { currency } from "./currency";
-import type { Transaction } from "./types/transaction";
+import { currency } from '@/lib/currency';
+import type { Transaction } from '@/features/transaction/types/transaction.types';
 
 type SummaryProps = {
   transactions: Transaction[];

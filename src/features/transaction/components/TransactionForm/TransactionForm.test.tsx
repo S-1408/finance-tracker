@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { NewTransaction, Transaction } from "@/features/transaction";
 import TransactionForm from "./TransactionForm";
 
-function setup() {
-  const onAdd = vi.fn();
+type OnAdd = (transaction: NewTransaction) => Promise<Transaction>;
+
+// By default the "server" saves the transaction and gives it id 99.
+const saved: OnAdd = async (transaction) => ({ ...transaction, id: 99 });
+
+function setup(onAddImplementation: OnAdd = saved) {
+  const onAdd = vi.fn(onAddImplementation);
   render(<TransactionForm onAdd={onAdd} />);
   return { onAdd, user: userEvent.setup() };
 }
@@ -13,7 +19,8 @@ const descriptionInput = () => screen.getByLabelText("Description");
 const amountInput = () => screen.getByLabelText("Amount");
 const typeSelect = () => screen.getByLabelText("Type");
 const categorySelect = () => screen.getByLabelText("Category");
-const addButton = () => screen.getByRole("button", { name: "Add" });
+// The label changes to "Adding…" while a save is running.
+const addButton = () => screen.getByRole("button", { name: /^Add(ing…)?$/ });
 
 describe("TransactionForm", () => {
   afterEach(() => {
@@ -42,7 +49,6 @@ describe("TransactionForm", () => {
 
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd).toHaveBeenCalledWith({
-      id: expect.any(Number),
       description: "Bonus",
       amount: 250,
       type: "income",
@@ -82,11 +88,68 @@ describe("TransactionForm", () => {
     await user.selectOptions(categorySelect(), "salary");
     await user.click(addButton());
 
-    expect(screen.getByRole("status")).toHaveTextContent("Bonus added");
+    expect(await screen.findByText("Bonus added")).toBeInTheDocument();
     expect(descriptionInput()).toHaveValue("");
     expect(amountInput()).toHaveValue(null);
     expect(typeSelect()).toHaveValue("expense");
     expect(categorySelect()).toHaveValue("food");
+  });
+
+  it("keeps the values and announces nothing when saving fails", async () => {
+    const { onAdd, user } = setup(async () => {
+      throw new Error("Server down");
+    });
+
+    await user.type(descriptionInput(), "Bonus");
+    await user.type(amountInput(), "250");
+    await user.selectOptions(typeSelect(), "Income");
+    await user.click(addButton());
+    await expect(onAdd.mock.results[0].value).rejects.toThrow("Server down");
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(descriptionInput()).toHaveValue("Bonus");
+    expect(amountInput()).toHaveValue(250);
+    expect(typeSelect()).toHaveValue("income");
+  });
+
+  it("sends only one request when Add is clicked again while saving", async () => {
+    // Never resolves, so the first save is still running.
+    const { onAdd, user } = setup(() => new Promise<Transaction>(() => {}));
+
+    await user.type(descriptionInput(), "Coffee");
+    await user.type(amountInput(), "4");
+    await user.click(addButton());
+    await user.click(addButton());
+
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows that it is saving and doesn't let typing be lost", async () => {
+    const { user } = setup(() => new Promise<Transaction>(() => {}));
+
+    await user.type(descriptionInput(), "Coffee");
+    await user.type(amountInput(), "4");
+    await user.click(addButton());
+
+    expect(addButton()).toHaveTextContent("Adding…");
+    expect(addButton()).toHaveAttribute("aria-disabled", "true");
+    await user.type(descriptionInput(), " and cake");
+    expect(descriptionInput()).toHaveValue("Coffee");
+    expect(typeSelect()).toBeDisabled();
+  });
+
+  it("lets the user edit and try again after saving fails", async () => {
+    const { user } = setup(async () => {
+      throw new Error("Server down");
+    });
+
+    await user.type(descriptionInput(), "Coffee");
+    await user.type(amountInput(), "4");
+    await user.click(addButton());
+
+    expect(await screen.findByRole("button", { name: "Add" })).not.toHaveAttribute("aria-disabled");
+    await user.type(descriptionInput(), " and cake");
+    expect(descriptionInput()).toHaveValue("Coffee and cake");
   });
 
   it("does not submit without a description", async () => {
