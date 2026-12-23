@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import ConfirmDialog from './ConfirmDialog'
-import { categories, type Category } from './categories'
-import { currency } from './currency'
-import type { Transaction, TransactionType } from './types/transaction'
+import { ConfirmDialog } from '@/components'
+import { categories, type Category } from '@/features/transaction/constants/categories'
+import { currency } from '@/lib/currency'
+import type { Transaction, TransactionType } from '@/features/transaction/types/transaction.types'
 
 type TransactionListProps = {
   transactions: Transaction[];
-  onDelete: (id: number) => void;
+  // Resolves once the server has deleted it, or rejects if it couldn't.
+  onDelete: (id: number) => Promise<void>;
 };
 
 function TransactionList({ transactions, onDelete }: TransactionListProps) {
   const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
   const [lastDeleted, setLastDeleted] = useState<Transaction | null>(null);
+  // Rows stay on screen until the list is fetched again, so stop a second delete of the same row.
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<number>>(new Set());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [filterType, setFilterType] = useState<TransactionType | "all">("all");
   const [filterCategory, setFilterCategory] = useState<Category | "all">("all");
@@ -72,7 +75,9 @@ function TransactionList({ transactions, onDelete }: TransactionListProps) {
             </tr>
           </thead>
           <tbody>
-            {filteredTransactions.map(t => (
+            {filteredTransactions.map(t => {
+              const isDeleting = deletingIds.has(t.id);
+              return (
               <tr key={t.id}>
                 <td>{t.date}</td>
                 <td>{t.description}</td>
@@ -82,17 +87,23 @@ function TransactionList({ transactions, onDelete }: TransactionListProps) {
                   {t.type === "income" ? "+" : "-"}{currency.format(t.amount)}
                 </td>
                 <td>
+                  {/* aria-disabled, not disabled: focus returns here when the dialog closes, and a
+                      disabled button would drop it. */}
                   <button
                     type="button"
                     className="delete-btn"
                     aria-label={`Delete ${t.description}`}
-                    onClick={() => setPendingDelete(t)}
+                    aria-disabled={isDeleting || undefined}
+                    onClick={() => {
+                      if (!isDeleting) setPendingDelete(t);
+                    }}
                   >
-                    Delete
+                    {isDeleting ? "Deleting…" : "Delete"}
                   </button>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -104,10 +115,23 @@ function TransactionList({ transactions, onDelete }: TransactionListProps) {
       {pendingDelete && (
         <ConfirmDialog
           message={`Delete "${pendingDelete.description}" (${currency.format(pendingDelete.amount)})?`}
-          onConfirm={() => {
-            onDelete(pendingDelete.id);
-            setLastDeleted(pendingDelete);
+          onConfirm={async () => {
+            const transaction = pendingDelete;
             setPendingDelete(null);
+            setDeletingIds(ids => new Set(ids).add(transaction.id));
+            try {
+              await onDelete(transaction.id);
+              // Announce and move focus only once the server has deleted it.
+              setLastDeleted(transaction);
+            } catch {
+              // The page shows the error, and the row stays.
+            } finally {
+              setDeletingIds(ids => {
+                const next = new Set(ids);
+                next.delete(transaction.id);
+                return next;
+              });
+            }
           }}
           onCancel={() => setPendingDelete(null)}
         />

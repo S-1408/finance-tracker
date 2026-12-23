@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment files: copy .env.example to .env.development and fill it in
+.env
+.env.*
+!.env.example
+
+# Test coverage and TypeScript build info
+coverage
+*.tsbuildinfo
